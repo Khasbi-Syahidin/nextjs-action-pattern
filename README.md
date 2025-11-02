@@ -1,36 +1,130 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js API Call Best Practices
+
+This project demonstrates a sample implementation of best practices for making API calls in a Next.js application. It showcases how to handle data fetching, loading states, error handling, and more, using a clean and organized project structure.
+
+## Features
+
+*   **Data Fetching with SWR:** Utilizes the `swr` library for efficient data fetching and caching.
+*   **Centralized API Logic:** Consolidates all API-related logic in a dedicated `actions` directory.
+*   **Custom Hooks for Data:** Provides custom hooks to easily access and manage data in your components.
+*   **Clear Project Structure:** Organizes files and folders in a logical and maintainable way.
+*   **Loading and Error States:** Implements proper loading and error handling for a better user experience.
+*   **TypeScript Integration:** Uses TypeScript for type safety and improved developer experience.
+
+## Technologies Used
+
+*   [Next.js](https://nextjs.org/) - The React framework for production.
+*   [SWR](https://swr.vercel.app/) - A React Hooks library for data fetching.
+*   [Axios](https://axios-http.com/) - A promise-based HTTP client for the browser and Node.js.
+*   [TypeScript](https://www.typescriptlang.org/) - A typed superset of JavaScript that compiles to plain JavaScript.
+
+## Project Structure
+
+The project is structured as follows:
+
+```
+/src
+|-- /actions
+|   `-- products.ts       # Contains custom hooks for fetching product data
+|-- /app
+|   |-- page.tsx          # The main page of the application
+|   `-- layout.tsx        # The main layout of the application
+|-- /components
+|   `-- /ui
+|       `-- card.tsx      # UI component for displaying a card
+|-- /lib
+|   `-- utils.ts          # Utility functions
+|-- /routes
+|   |-- paths.ts          # Defines the application's routes
+|   `-- ...
+|-- /sections
+|   `-- /sample
+|       |-- sample-list-product.tsx # Renders the list of products
+|       |-- sample-list-skeleton.tsx # Renders a skeleton loader
+|       |-- sample-list-error.tsx   # Renders an error message
+|       |-- sample-list-not-found.tsx # Renders a "not found" message
+|       `-- /view
+|           `-- sample-view.tsx     # The main view for the sample section
+|-- /types
+|   `-- product.ts        # TypeScript types for the product data
+`-- /utils
+    `-- axios.ts          # Axios instance and configuration
+```
 
 ## Getting Started
 
-First, run the development server:
+To get a local copy up and running, follow these simple steps.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+### Prerequisites
+
+*   Node.js (v18.x or later)
+*   npm or yarn
+
+### Installation
+
+1.  Clone the repo
+    ```sh
+    git clone https://github.com/your_username/sample-next-app.git
+    ```
+2.  Install NPM packages
+    ```sh
+    npm install
+    ```
+3.  Run the development server
+    ```sh
+    npm run dev
+    ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## API Endpoints
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The API endpoints are defined in `src/utils/axios.ts`. The base URL for the API is configured in `src/config-global.ts`.
 
-## Learn More
+```typescript
+// src/utils/axios.ts
 
-To learn more about Next.js, take a look at the following resources:
+export const endpoints = {
+  products: {
+    list: '/products',
+    detail: (id: number | string) => `/products/${id}`,
+  },
+};
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data Fetching
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Data fetching is handled by custom hooks located in the `src/actions` directory. These hooks use the `swr` library to fetch data from the API and manage the state of the data (loading, error, etc.).
 
-## Deploy on Vercel
+```typescript
+// src/actions/products.ts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+export function useGetProducts() {
+    
+    const URL = endpoints.products.list;
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+    const { data, isLoading, error, isValidating, mutate } = useSWR(URL, fetcher, swrOptions);
+
+    const memoizedValue = useMemo(
+        () => ({
+            products: data?.products,
+            productsLoading: isLoading,
+            productsError: error,
+            productsValidating: isValidating,
+            productsEmpty: !isLoading && !data?.products.length,
+            mutate
+        }),
+        [data, error, isLoading, isValidating, mutate]
+    );
+
+    return memoizedValue;
+}
+```
+
+## Error Handling
+
+Error handling is implemented in the `sample-list-error.tsx` component. If an error occurs while fetching the data, the `productsError` variable in the `useGetProducts` hook will be populated, and the `SampleListError` component will be rendered.
+
+## Loading States
+
+Loading states are handled by the `sample-list-skeleton.tsx` component. While the data is being fetched, the `productsLoading` variable in the `useGetProducts` hook will be `true`, and the `SampleListSkeleton` component will be rendered to provide a visual cue to the user.
